@@ -39,7 +39,7 @@ export type LiveContextValue = {
   /** Text payments settings, or null until they load. */
   textPayments: TextPayments | null;
   /** Grants Nest's limited server signer, then saves the PIN. */
-  enableTextPayments: (pin: string) => Promise<void>;
+  enableTextPayments: () => Promise<void>;
   /** Turns text payments off and removes the server signer. */
   disableTextPayments: () => Promise<void>;
 };

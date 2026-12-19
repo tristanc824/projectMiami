@@ -4,18 +4,21 @@ import { generateKeyPairSync, verify } from 'node:crypto';
 import { dayKey, parseCommand } from '../lib/sms.mjs';
 import { authorizationSignature, canonicalJson, hashPin, checkPin } from '../lib/server/signer.mjs';
 
-test('parses text payment commands', () => {
-  assert.deepEqual(parseCommand('send 2 5555550142 pin 4821'), { cmd: 'send', amount: 2_000_000n, phone: '+15555550142', pin: '4821' });
-  assert.deepEqual(parseCommand('  SEND $4.50 to (555) 555-0142  PIN 4821 '), { cmd: 'send', amount: 4_500_000n, phone: '+15555550142', pin: '4821' });
-  assert.deepEqual(parseCommand('PAY 1 +44 20 7946 0958 PIN 0000'), { cmd: 'send', amount: 1_000_000n, phone: '+442079460958', pin: '0000' });
-  assert.deepEqual(parseCommand('bal 4821'), { cmd: 'balance', pin: '4821' });
-  assert.deepEqual(parseCommand('BALANCE PIN 4821'), { cmd: 'balance', pin: '4821' });
+test('parses text payment commands without a PIN', () => {
+  assert.deepEqual(parseCommand('send 2 5555550142'), { cmd: 'send', amount: 2_000_000n, phone: '+15555550142' });
+  assert.deepEqual(parseCommand('  SEND $4.50 to (555) 555-0142 '), { cmd: 'send', amount: 4_500_000n, phone: '+15555550142' });
+  assert.deepEqual(parseCommand('PAY 1 +44 20 7946 0958'), { cmd: 'send', amount: 1_000_000n, phone: '+442079460958' });
+  // Old-style texts that still include a PIN are accepted; the PIN is ignored.
+  assert.deepEqual(parseCommand('send 2 5555550142 pin 4821'), { cmd: 'send', amount: 2_000_000n, phone: '+15555550142' });
+  assert.deepEqual(parseCommand('bal'), { cmd: 'balance' });
+  assert.deepEqual(parseCommand('BALANCE PIN 4821'), { cmd: 'balance' });
   assert.deepEqual(parseCommand('help'), { cmd: 'help' });
   assert.deepEqual(parseCommand('Stop'), { cmd: 'stop' });
+  assert.deepEqual(parseCommand('start'), { cmd: 'start' });
 });
 
 test('malformed commands get a hint and ordinary texts are ignored', () => {
-  for (const bad of ['SEND 2 5550142 PIN 4821', 'SEND 0 5555550142 PIN 4821', 'SEND 2 5555550142', 'SEND 2.555 5555550142 PIN 4821', 'BAL', 'BAL 12'])
+  for (const bad of ['SEND 2 5550142', 'SEND 0 5555550142', 'SEND 2', 'SEND 2.555 5555550142', 'BAL 12', 'BAL NOW'])
     assert.equal(parseCommand(bad).cmd, 'invalid', bad);
   for (const chat of ['', 'hey are you coming tonight?', 'Sending you the photos now', 'balanced breakfast'])
     assert.equal(parseCommand(chat), null, chat);

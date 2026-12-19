@@ -14,7 +14,6 @@ function Enable() {
   const [phone, setPhone] = useState('');
   const [code, setCode] = useState('');
   const [codeSent, setCodeSent] = useState(false);
-  const [pin, setPin] = useState('');
   const [status, setStatus] = useState('');
   const [busy, setBusy] = useState(false);
 
@@ -52,8 +51,7 @@ function Enable() {
   return (
     <>
       <p>Logged in as {user?.phone?.number}. Wallet {address ? `${address.slice(0, 4)}…${address.slice(-4)}` : 'not found'}.</p>
-      <input inputMode="numeric" type="password" maxLength={4} placeholder="Choose a 4-digit PIN" value={pin} onChange={(e) => setPin(e.target.value.replace(/\D/g, '').slice(0, 4))} />
-      <button className="primary" disabled={busy || pin.length !== 4 || !address} onClick={() => run(async () => {
+      <button className="primary" disabled={busy || !address} onClick={() => run(async () => {
         const s: Settings = await api('GET');
         if (!s.available) throw new Error('Text payments are not set up on the server.');
         try {
@@ -61,9 +59,8 @@ function Enable() {
         } catch (err) {
           if (!(err instanceof Error && /already/i.test(err.message))) throw err;
         }
-        await api('POST', { on: true, pin });
-        setPin('');
-        setStatus(`Done. Text payments are on. Text BAL and your PIN to ${s.number} to try it.`);
+        await api('POST', { on: true });
+        setStatus(`Done. Text payments are on. Text BAL to ${s.number} to try it.`);
       })}>{busy ? 'Turning on…' : 'Turn on text payments'}</button>
       {status && <p className={status.startsWith('Error') ? 'error' : 'note'}>{status}</p>}
       <button className="link" onClick={() => logout()}>Log out</button>

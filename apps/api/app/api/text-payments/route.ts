@@ -1,6 +1,6 @@
 import { fail, json, requireUser, route } from '@/lib/server/http';
 import { requirePaymentUser } from '@/lib/server/paymentAuth';
-import { hashPin, setTextSettings, signerConfig, textPaymentsReady } from '@/lib/server/signer.mjs';
+import { setTextSettings, signerConfig, textPaymentsReady } from '@/lib/server/signer.mjs';
 import { TEXT_LIMITS } from '@/lib/sms.mjs';
 import { gatewayNumber, type MetaUser } from '@/lib/server/textPayments';
 
@@ -22,7 +22,7 @@ export const GET = route(async (req: Request) => {
   });
 });
 
-// Turn on with { on: true, pin } after the app adds Nest's signer, or off with { on: false }.
+// Turn on with { on: true } after the app adds Nest's signer, or off with { on: false }. No text PIN: the app PIN is the only PIN.
 export const POST = route(async (req: Request) => {
   const body = await req.json().catch(() => ({}));
   const me = body?.on === false ? await requireUser(req) : await requirePaymentUser(req);
@@ -33,8 +33,6 @@ export const POST = route(async (req: Request) => {
     return json({ on: false });
   }
   if (!textPaymentsReady() || !gatewayNumber()) return fail('Text payments are not available yet.', 503);
-  const pin = String(body.pin ?? '');
-  if (!/^\d{4}$/.test(pin)) return fail('Choose a 4-digit PIN.');
-  await setTextSettings(user, { tp_on: true, tp_pin: hashPin(pin), tp_fails: 0 });
+  await setTextSettings(user, { tp_on: true, tp_fails: 0 });
   return json({ on: true });
 });

@@ -159,8 +159,7 @@ export function ConnectedWallet({ children, status, problem, phone, address, sen
     return () => { active = false; };
   }, [address, getAccessToken]);
 
-  const enableTextPayments = useCallback(async (pin: string) => {
-    if (!/^\d{4}$/.test(pin)) throw new Error('Choose a 4-digit PIN.');
+  const enableTextPayments = useCallback(async () => {
     if (!address) throw new Error('Your wallet is still being set up.');
     if (!addSigner) throw new Error('Turn on text payments in the Nest iPhone app.');
     const settings = textPayments ?? await dat.fetchTextPayments(getAccessToken);
@@ -172,7 +171,7 @@ export function ConnectedWallet({ children, status, problem, phone, address, sen
       // Turning on again after turning off from a text (STOP) finds the signer still there.
       if (!(failure instanceof Error && /already/i.test(failure.message))) throw failure;
     }
-    await dat.setTextPayments(getAccessToken, { on: true, pin });
+    await dat.setTextPayments(getAccessToken, { on: true });
     setText({ address, settings: { ...settings, on: true } });
   }, [address, textPayments, getAccessToken, addSigner]);
 

@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Linking, Platform, View } from 'react-native';
-import { Text, TextInput } from '../components/Text';
+import { Text } from '../components/Text';
 import { Button, DemoNote, Detail, Icon, Notice, Pill, Screen } from '../components/ui';
 import { formatPhone, textPaymentLink } from '../services/dat';
 import { useLive } from '../state/live';
@@ -14,12 +14,11 @@ export default function TextPaymentsScreen() {
   const { colors, styles: t } = useColors();
   const live = useLive();
   const settings = live.textPayments;
-  const [pin, setPin] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const run = async (work: () => Promise<void>) => {
     setBusy(true); setError('');
-    try { await work(); setPin(''); }
+    try { await work(); }
     catch (failure) { setError(failure instanceof Error ? failure.message : 'That did not work. Please try again.'); }
     finally { setBusy(false); }
   };
@@ -43,10 +42,10 @@ export default function TextPaymentsScreen() {
       </View>
       <View style={[t.card, { marginTop: 18 }]}>
         <Text style={[t.heading, { marginBottom: 6 }]}>What to text</Text>
-        {command('SEND 5 5555550142 PIN 4821', 'Sends $5 to that number. Use your PIN in place of 4821.')}
-        {command('BAL 4821', 'Texts back your balance.')}
+        {command('SEND 5 5555550142', 'Sends $5 to that number.')}
+        {command('BAL', 'Texts back your balance.')}
         {command('HELP', 'Lists these commands.')}
-        {command('STOP', 'Turns text payments off until you turn them on here.')}
+        {command('STOP', 'Turns text payments off. Text START or turn them on here to undo.')}
       </View>
       <Button style={{ marginTop: 18 }} title="Open Messages" icon="chatbubble-outline" onPress={() => { void Linking.openURL(textPaymentLink(settings.number, 'SEND ', Platform.OS)).catch(() => setError('Messages could not be opened.')); }} />
       <Button style={{ marginTop: 10 }} title="Turn off text payments" variant="secondary" loading={busy} onPress={() => { void run(live.disableTextPayments); }} />
@@ -56,12 +55,9 @@ export default function TextPaymentsScreen() {
       <View style={t.card}>
         <Text style={t.heading}>How it works</Text>
         <Text style={[t.body, { marginTop: 8 }]}>When you have a signal but no Wi-Fi or data, text Nest’s number to send money or check your balance. It works from any phone, even one without the app.</Text>
-        <Text style={[t.body, { marginTop: 8 }]}>Turning this on lets Nest’s server send from your wallet, but only USDC, only when a text from your number has your PIN, and only up to {money(settings.perPaymentCents)} a payment and {money(settings.perDayCents)} a day. Turn it off here any time.</Text>
+        <Text style={[t.body, { marginTop: 8 }]}>Turning this on lets Nest’s server send from your wallet, but only USDC, only when a text comes from your number, and only up to {money(settings.perPaymentCents)} a payment and {money(settings.perDayCents)} a day. Turn it off here any time.</Text>
       </View>
-      <Text style={[t.heading, { marginTop: 22, marginBottom: 10 }]}>Choose a text PIN</Text>
-      <TextInput accessibilityLabel="Text payments PIN" testID="text-pin" value={pin} onChangeText={value => { setPin(value.replace(/\D/g, '').slice(0, 4)); setError(''); }} placeholder="4 digits" placeholderTextColor={colors.muted} keyboardType="number-pad" secureTextEntry maxLength={4} style={[t.body, { padding: 17, backgroundColor: colors.surface, borderRadius: 28 }]} />
-      <Text style={[t.muted, { marginTop: 8 }]}>Different from your phone’s passcode. Five wrong PINs turn text payments off.</Text>
-      <Button style={{ marginTop: 18 }} title="Turn on text payments" loading={busy} disabled={pin.length !== 4} onPress={() => { void run(() => live.enableTextPayments(pin)); }} />
+      <Button style={{ marginTop: 18 }} title="Turn on text payments" loading={busy} onPress={() => { void run(live.enableTextPayments); }} />
     </>;
   }
 

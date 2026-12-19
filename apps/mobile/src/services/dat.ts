@@ -117,7 +117,7 @@ export async function fetchTextPayments(getToken: TokenSource): Promise<TextPaym
   return call<TextPayments>('/api/text-payments', { method: 'GET', headers: { authorization: `Bearer ${token}`, 'cache-control': 'no-store' } });
 }
 
-export const setTextPayments = (getToken: TokenSource, body: { on: true; pin: string } | { on: false }) =>
+export const setTextPayments = (getToken: TokenSource, body: { on: boolean }) =>
   post<{ on: boolean }>(getToken, '/api/text-payments', body);
 
 /** A Messages link with the text ready to send. The person adds their PIN before sending. */

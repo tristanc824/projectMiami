@@ -30,7 +30,7 @@ mock.module('../lib/server/signer.mjs', { namedExports: {
 const { handleText } = await import('../lib/server/textPayments.ts');
 test('concurrent webhook retries reuse one durable SMS checkpoint, never refund uncertain spending, and later acknowledge the same receipt', async () => {
   const replies: string[] = [], reply = async (_to: string, text: string) => { replies.push(text); };
-  const send = (id: string) => handleText('+13055550123', 'SEND 2 +13055550100 PIN 4821', reply, id);
+  const send = (id: string) => handleText('+13055550123', 'SEND 2 +13055550100', reply, id);
   await Promise.all([send('gateway-1'), send('gateway-1')]);
   assert.equal(preparedCount, 1); assert.deepEqual(replayed, [prepared.transaction, prepared.transaction]);
   assert.equal(store.spent('owner', dayKey()), 2_000_000n);

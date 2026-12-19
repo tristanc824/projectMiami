@@ -3,9 +3,9 @@ import { activeTextPayment, smsStore, textMessageKey } from './textStore.mjs';
 import { pendingResponse } from '@/lib/pending.mjs';
 import { formatPhone } from '@/lib/phone.mjs';
 import { formatUsd } from '@/lib/money.mjs';
-import { HELP_TEXT, MAX_PIN_FAILURES, TEXT_LIMITS, dayKey, parseCommand } from '@/lib/sms.mjs';
+import { HELP_TEXT, TEXT_LIMITS, dayKey, parseCommand } from '@/lib/sms.mjs';
 import { allow } from './http';
-import { checkPin, embeddedSolanaWallet, sendWithServerSigner, setTextSettings, textPaymentsReady } from './signer.mjs';
+import { embeddedSolanaWallet, sendWithServerSigner, setTextSettings, textPaymentsReady } from './signer.mjs';
 import { createUserForPhone, userByPhone } from './privy';
 import { usdcBalance, connection } from './solana.mjs';
 
@@ -47,24 +47,17 @@ async function processText(from: string, text: string, reply: (to: string, conte
 
   const user = (await userByPhone(from)) as MetaUser | null;
   const settings = user?.custom_metadata ?? {};
-  if (!user || !settings.tp_on || !settings.tp_pin) {
-    return reply(from, 'Text payments are off for this number. Turn them on in the Nest app under You > Text payments.');
-  }
+  // Every Nest account can text: no opt-in in the app and no PIN. Only an explicit STOP turns it off.
+  if (!user) return reply(from, 'There is no Nest account for this number. Get the Nest app and sign up with this number first.');
   if (command.cmd === 'stop') {
     await setTextSettings(user, { tp_on: false });
-    return reply(from, 'Text payments are off. Turn them back on in the Nest app.');
+    return reply(from, 'Text payments are off for this number. Text START to turn them back on.');
   }
-
-  if (!checkPin(command.pin, settings.tp_pin)) {
-    const fails = (settings.tp_fails ?? 0) + 1;
-    if (fails >= MAX_PIN_FAILURES) {
-      await setTextSettings(user, { tp_on: false, tp_fails: 0 });
-      return reply(from, 'Too many wrong PINs, so text payments are now off. Turn them back on in the Nest app.');
-    }
-    await setTextSettings(user, { tp_fails: fails });
-    return reply(from, `Wrong PIN. ${MAX_PIN_FAILURES - fails} tries left before text payments turn off.`);
+  if (command.cmd === 'start') {
+    await setTextSettings(user, { tp_on: true });
+    return reply(from, `Text payments are on. ${HELP_TEXT}`);
   }
-  if (settings.tp_fails) await setTextSettings(user, { tp_fails: 0 });
+  if (settings.tp_on === false) return reply(from, 'Text payments are off for this number. Text START to turn them back on.');
   if (command.cmd === 'send' && settings.nest_frozen === true) return reply(from, 'Nest is locked. Open Nest and unlock with your app PIN or biometrics before sending money.');
   const id = messageId ? textMessageKey(messageId) : '';
   if (command.cmd === 'send') {
